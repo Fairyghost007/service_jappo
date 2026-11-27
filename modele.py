@@ -128,10 +128,17 @@ SEUIL_FINAL = 0.9      # votre seuil : au plus 100 clients honnêtes bloqués
 VARIABLES_BRUTES = ["date_heure", "type_operation", "montant_fcfa", "solde_avant_fcfa",
 "anciennete_compte_jours", "nb_operations_24h", "nouveau_beneficiaire", "nouvel_appareil"]
 
+
+TYPES_OPERATION_AUTORISES = {"envoi", "paiement_marchand", "retrait", "depot"}
+
 def predire(operation):
     manquants = [c for c in VARIABLES_BRUTES if c not in operation]
     if manquants:
         return {"erreur": "champs manquants : " + ", ".join(manquants)}
+    
+    type_op = operation["type_operation"]
+    if type_op not in TYPES_OPERATION_AUTORISES:
+        return {"erreur": f"type_operation invalide : {type_op}"}
     p = float(modele.predict_proba(preparer(pd.DataFrame([operation])))[0, 1])
     return {"probabilite_fraude": round(p, 3), "decision": "bloquer" if p >= SEUIL_FINAL else "accepter"}
 
